@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE MEME LAB • ESP32-S3 Cloud Server (GitHub Pages)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="brand-row">
+        <div>
+          <div class="logo-badge">⚡ THE MEME LAB • CLOUD SERVER</div>
+          <div class="sub">Máy chủ GitHub Pages 24/7 cho đồng hồ thông minh ESP32-S3 (Game Java J2ME • Game Retro • Nhạc &amp; Cầu nối PC)</div>
+        </div>
+        <div id="ghStatusPill" class="pill warn">🔒 Chưa gắn GitHub Token (Chế độ xem &amp; tải)</div>
+      </div>
+
+      <div class="esp-box">
+        <div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:3px;">📡 Địa chỉ nhập vào mục <b>IP / Server</b> trên đồng hồ ESP32-S3:</div>
+          <div id="espAddressText" class="esp-url">thememelab.github.io</div>
+        </div>
+        <button class="btn-cyan" id="btnCopyEsp">📋 Sao chép địa chỉ ESP32</button>
+      </div>
+    </div>
+
+    <!-- GITHUB API CONFIG (LOCALSTORAGE ONLY) -->
+    <div class="card">
+      <h2>🔑 Kết nối tài khoản GitHub để Tải lên / Xóa tệp trực tiếp trên Web</h2>
+      <div class="grid-3">
+        <div>
+          <label>Tài khoản / Tổ chức GitHub (Owner)</label>
+          <input type="text" id="inpOwner" placeholder="vd: thememelab" />
+        </div>
+        <div>
+          <label>Tên Repository GitHub Pages</label>
+          <input type="text" id="inpRepo" placeholder="vd: thememelab.github.io hoặc the-meme-lab" />
+        </div>
+        <div>
+          <label>GitHub Personal Access Token (chỉ lưu trên trình duyệt của bạn)</label>
+          <input type="password" id="inpToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-green" id="btnSaveAuth">💾 Lưu &amp; Kết nối GitHub</button>
+        <a class="btn-link btn-purple" target="_blank" rel="noopener"
+           href="https://github.com/settings/tokens/new?scopes=repo&description=TheMemeLab-ESP32-Cloud">
+          ✨ Tạo nhanh Token trên GitHub (tích quyền repo)
+        </a>
+        <button class="btn-slate" id="btnRefreshAll">🔄 Làm mới danh sách</button>
+      </div>
+      <div id="authToast" class="toast"></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" data-tab="j2me">☕ Game Java J2ME (.jar) <span id="cntJ2me">(0)</span></button>
+      <button class="tab" data-tab="retro">🕹️ Game Retro (.nes/.gb/.gbc/.sms/.gg) <span id="cntRetro">(0)</span></button>
+      <button class="tab" data-tab="cloud">🎵 Nhạc MP3 &amp; Cầu nối PC 24/7 <span id="cntMp3">(0)</span></button>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div id="progWrap" class="prog-wrap card">
+      <div class="prog-bar-bg"><div id="progFg" class="prog-bar-fg"></div></div>
+      <div id="progTxt" class="prog-txt">Đang tải tệp lên GitHub...</div>
+    </div>
+
+    <!-- TAB 1: J2ME -->
+    <div id="tab-j2me" class="card">
+      <h2>☕ Kho Game Java J2ME trên Cloud (Đồng hồ bấm nút "PC" để tải thẳng về `/J2ME`)</h2>
+      <input type="file" id="fileJ2me" accept=".jar,.jad" multiple class="hidden" />
+      <div id="dropJ2me" class="dropzone">
+        <h3>⬆️ Kéo thả hoặc bấm vào đây để tải lên tệp Game Java (.jar, .jad)</h3>
+        <p>Hỗ trợ chọn nhiều game cùng lúc (tối đa 95 MB/tệp) • Tự động cập nhật danh sách <code>/api/esp32_games</code> cho ESP32</p>
+      </div>
+      <div id="listJ2me" class="list"></div>
+    </div>
+
+    <!-- TAB 2: RETRO -->
+    <div id="tab-retro" class="card hidden">
+      <h2>🕹️ Kho ROM Game Retro trên Cloud (NES • GameBoy • GBC • Master System • GameGear)</h2>
+      <input type="file" id="fileRetro" accept=".nes,.gb,.gbc,.sms,.gg" multiple class="hidden" />
+      <div id="dropRetro" class="dropzone">
+        <h3>⬆️ Kéo thả hoặc bấm vào đây để tải lên ROM Retro (.nes, .gb, .gbc, .sms, .gg)</h3>
+        <p>Đồng hồ tự phân loại vào đúng thư mục <code>/roms/nes</code>, <code>gb</code>, <code>gbc</code>, <code>sms</code>, <code>gg</code> trên thẻ nhớ SD</p>
+      </div>
+      <div id="listRetro" class="list"></div>
+    </div>
+
+    <!-- TAB 3: CLOUD MP3 & 24/7 PC BRIDGE -->
+    <div id="tab-cloud" class="card hidden">
+      <h2>🌐 Cầu nối tự động tới PC 24/7 (Tìm kiếm YouTube &amp; Xem Video 30fps qua cùng tên miền The Meme Lab)</h2>
+      <p style="font-size:0.86rem;color:#94a3b8;margin-bottom:10px;">
+        Khi PC 24/7 của bạn chạy <code>Chay_Server_Online.bat</code>, máy chủ PC sẽ tự động đồng bộ link Tunnel mới nhất vào đây.
+        Nhờ đó trên ESP32 bạn chỉ cần nhập cố định 1 tên miền <b>The Meme Lab GitHub Pages</b> duy nhất cho cả Game, Nhạc lẫn YouTube!
+      </p>
+      <div class="grid-3" style="grid-template-columns: 2.2fr 1fr;">
+        <div>
+          <label>Link Cầu nối Server PC 24/7 hiện tại (<code>/api/bridge_url</code>)</label>
+          <input type="text" id="inpBridge" placeholder="https://xxxx.trycloudflare.com (tự động cập nhật từ PC)" />
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button class="btn-cyan" id="btnSaveBridge" style="width:100%;justify-content:center;">🔗 Lưu Cầu nối</button>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid rgba(148,163,184,0.18);margin:20px 0;" />
+
+      <h2>🎵 Kho Nhạc MP3 tĩnh trên GitHub Pages (Nghe &amp; tải về thẻ SD ngay cả khi tắt PC)</h2>
+      <input type="file" id="fileMp3" accept=".mp3" multiple class="hidden" />
+      <div id="dropMp3" class="dropzone">
+        <h3>⬆️ Kéo thả hoặc bấm vào đây để tải tệp Nhạc (.mp3) lên GitHub Pages</h3>
+        <p>Tự động tạo luồng phát &amp; tải về <code>/api/esp32_list</code> cho ứng dụng Nhạc trên ESP32</p>
+      </div>
+      <div id="listMp3" class="list"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
